@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Color Cluster</title>
+<style>
+  :root {
+    --cell-size: 30px;
+    --gap-size: 2px;
+    --font-size: 16px;
+  }
+
+  :root.mobile {
+    --cell-size: 40px;
+    --gap-size: 3px;
+    --font-size: 18px;
+  }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: #222;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px 10px 40px;
+    transition: background 0.4s, color 0.4s;
+    font-size: var(--font-size);
+  }
+
+  h1 {
+    margin-bottom: 6px;
+  }
+
+  #dev-badge {
+    background: #ff0066;
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin-bottom: 6px;
+    display: none;
+  }
+
+  #top-bar {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #score, #coins, #highscore, #singles, #powers {
+    font-size: 14px;
+  }
+
+  #game {
+    display: grid;
+    grid-template-columns: repeat(16, var(--cell-size));
+    grid-template-rows: repeat(16, var(--cell-size));
+    gap: var(--gap-size);
+    background: #111;
+    padding: 5px;
+    border-radius: 6px;
+    transition: all 0.3s;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    outline: none;
+    transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.2s, background 0.2s;
+    position: relative;
+  }
+
+  .cell.pop {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+
+  .brown { background: #8b4513; }
+  .red   { background: #e74c3c; }
+  .green { background: #27ae60; }
+  .blue  { background: #2980b9; }
+
+  .coin {
+    background: radial-gradient(circle at 30% 30%, #fff8, #f1c40f);
+    border-radius: 50%;
+    box-shadow: 0 0 4px #0008;
+    cursor: default;
+  }
+  .coin::after {
+    content: "¢";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5a3b00;
+    font-weight: bold;
+    font-size: 0.9em;
+  }
+
+  .bomb {
+    background: radial-gradient(circle at 30% 30%, #fff8, #555);
+    border-radius: 50%;
+    box-shadow: 0 0 4px #0008;
+    cursor: default;
+  }
+  .bomb::after {
+    content: "💣";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9em;
+  }
+
+  .highlight {
+    box-shadow: 0 0 6px 2px #fff8;
+  }
+
+  .empty {
+    background: transparent;
+    cursor: default;
+  }
+
+  #status {
+    margin-top: 8px;
+    min-height: 20px;
+    text-align: center;
+  }
+
+  #controls {
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button.main-btn {
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    background: #444;
+    color: #eee;
+    transition: background 0.2s;
+  }
+  button.main-btn:hover {
+    background: #666;
+  }
+
+  #shop, #settings {
+    margin-top: 16px;
+    padding: 10px;
+    background: #333;
+    border-radius: 6px;
+    width: 360px;
+    max-width: 95vw;
+  }
+
+  #shop h3, #settings h3 {
+    margin-top: 0;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  #shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .shop-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #222;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+
+  .shop-item span {
+    display: inline-block;
+  }
+
+  .shop-item button {
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .shop-item button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  #settings label {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* THEMES -------------------------------------------------- */
+
+  /* Basic (default) */
+  .theme-basic body {
+    background: #202020;
+    color: #f0f0f0;
+  }
+  .theme-basic #game {
+    background: #111;
+    border-radius: 4px;
+  }
+  .theme-basic .cell {
+    border-radius: 4px;
+  }
+
+  /* Skeu 98 */
+  .theme-skeu98 body {
+    background: #008080;
+    color: #000;
+  }
+  .theme-skeu98 #game {
+    background: #c0c0c0;
+    border: 3px solid #fff;
+    box-shadow: inset -3px -3px 0 #0006, inset 3px 3px 0 #fff8;
+  }
+  .theme-skeu98 .cell {
+    border: 2px solid #fff;
+    box-shadow: inset -2px -2px 0 #0006, inset 2px 2px 0 #fff8;
+  }
+
+  /* Modern */
+  .theme-modern body {
+    background: #1e1e1e;
+    color: #f5f5f5;
+  }
+  .theme-modern #game {
+    background: #000;
+  }
+  .theme-modern .cell {
+    border-radius: 6px;
+  }
+
+  /* Pixel */
+  .theme-pixel body {
+    background: #111;
+    color: #eee;
+  }
+  .theme-pixel #game {
+    gap: 1px;
+    background: #000;
+  }
+  .theme-pixel .cell {
+    border-radius: 0;
+    image-rendering: pixelated;
+  }
+
+  /* Frutiger Aero */
+  .theme-aero body {
+    background: linear-gradient(#7ad7ff, #e0ffe7);
+    color: #003;
+  }
+  .theme-aero #game {
+    background: #ffffffaa;
+    backdrop-filter: blur(4px);
+    border-radius: 12px;
+  }
+  .theme-aero .cell {
+    border-radius: 10px;
+    box-shadow: inset 0 0 6px #fff8, 0 2px 4px #0004;
+  }
+
+  /* Pastel Pop */
+  .theme-pastel body {
+    background: #ffeef7;
+    color: #402040;
+  }
+  .theme-pastel #game {
+    background: #fff7ff;
+    border-radius: 10px;
+  }
+  .theme-pastel .cell {
+    border-radius: 10px;
+  }
+
+  /* Retro CRT */
+  .theme-crt body {
+    background: #001100;
+    color: #66ff66;
+  }
+  .theme-crt #game {
+    background: #000800;
+    box-shadow: 0 0 10px #00ff00;
+  }
+  .theme-crt .cell {
+    border-radius: 0;
+  }
+
+  /* Vaporwave */
+  .theme-vapor body {
+    background: linear-gradient(135deg, #ff9af5, #6dd5fa, #fbc2eb);
+    color: #1b0033;
+  }
+  .theme-vapor #game {
+    background: #ffffffaa;
+    border-radius: 12px;
+  }
+  .theme-vapor .cell {
+    border-radius: 8px;
+  }
+
+  /* iOS Gloss */
+  .theme-ios body {
+    background: #f2f2f7;
+    color: #111;
+  }
+  .theme-ios #game {
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 8px 20px #0002;
+  }
+  .theme-ios .cell {
+    border-radius: 12px;
+  }
+
+  /* THEME UI EXTENSIONS — UI BUTTONS ONLY ------------------- */
+
+  /* BASIC */
+  .theme-basic button.main-btn,
+  .theme-basic #shop button,
+  .theme-basic #settings button {
+    background: #444;
+    color: #eee;
+  }
+  .theme-basic button.main-btn:hover,
+  .theme-basic #shop button:hover,
+  .theme-basic #settings button:hover {
+    background: #666;
+  }
+
+  /* MODERN */
+  .theme-modern button.main-btn,
+  .theme-modern #shop button,
+  .theme-modern #settings button {
+    background: #333;
+    color: #fff;
+    border-radius: 6px;
+  }
+  .theme-modern button.main-btn:hover,
+  .theme-modern #shop button:hover,
+  .theme-modern #settings button:hover {
+    background: #555;
+  }
+
+  /* PIXEL */
+  .theme-pixel button.main-btn,
+  .theme-pixel #shop button,
+  .theme-pixel #settings button {
+    background: #222;
+    color: #fff;
+    border-radius: 0;
+    font-family: "Press Start 2P", monospace;
+  }
+  .theme-pixel button.main-btn:hover,
+  .theme-pixel #shop button:hover,
+  .theme-pixel #settings button:hover {
+    background: #444;
+  }
+
+  /* AERO */
+  .theme-aero button.main-btn,
+  .theme-aero #shop button,
+  .theme-aero #settings button {
+    background: #d0f0ff;
+    color: #003;
+    border-radius: 8px;
+  }
+  .theme-aero button.main-btn:hover,
+  .theme-aero #shop button:hover,
+  .theme-aero #settings button:hover {
+    background: #b0e8ff;
+  }
+
+  /* SKEU98 */
+  .theme-skeu98 button.main-btn,
+  .theme-skeu98 #shop button,
+  .theme-skeu98 #settings button {
+    background: #e0e0e0;
+    color: #000;
+    border: 2px solid #fff;
+    box-shadow: inset -2px -2px 0 #0006, inset 2px 2px 0 #fff8;
+  }
+  .theme-skeu98 button.main-btn:hover,
+  .theme-skeu98 #shop button:hover,
+  .theme-skeu98 #settings button:hover {
+    background: #f8f8f8;
+  }
+
+  /* PASTEL */
+  .theme-pastel button.main-btn,
+  .theme-pastel #shop button,
+  .theme-pastel #settings button {
+    background: #ffb3c6;
+    color: #402040;
+    border-radius: 10px;
+  }
+  .theme-pastel button.main-btn:hover,
+  .theme-pastel #shop button:hover,
+  .theme-pastel #settings button:hover {
+    background: #ff9bb5;
+  }
+
+  /* CRT */
+  .theme-crt button.main-btn,
+  .theme-crt #shop button,
+  .theme-crt #settings button {
+    background: #002200;
+    color: #66ff66;
+    border-radius: 0;
+  }
+  .theme-crt button.main-btn:hover,
+  .theme-crt #shop button:hover,
+  .theme-crt #settings button:hover {
+    background: #004400;
+  }
+
+  /* VAPOR */
+  .theme-vapor button.main-btn,
+  .theme-vapor #shop button,
+  .theme-vapor #settings button {
+    background: #ff9af5;
+    color: #1b0033;
+    border-radius: 10px;
+  }
+  .theme-vapor button.main-btn:hover,
+  .theme-vapor #shop button:hover,
+  .theme-vapor #settings button:hover {
+    background: #ff7ae8;
+  }
+
+  /* iOS */
+  .theme-ios button.main-btn,
+  .theme-ios #shop button,
+  .theme-ios #settings button {
+    background: #007aff;
+    color: #fff;
+    border-radius: 10px;
+  }
+  .theme-ios button.main-btn:hover,
+  .theme-ios #shop button:hover,
+  .theme-ios #settings button:hover {
+    background: #005fd1;
+  }
+</style>
+</head>
+<body>
+<h1>Color Cluster</h1>
+
+<div id="dev-badge">DEV MODE ACTIVE</div>
+
+<div id="top-bar">
+  <div id="score">Score: 0</div>
+  <div id="coins">Coins: 0¢</div>
+  <div id="highscore">High Score: 0</div>
+  <div id="singles">Singles left: 0</div>
+  <div id="powers">Scan: 0 | Column: 0 | Shuffle: 0</div>
+</div>
+
+<div id="game"></div>
+
+<div id="status"></div>
+
+<div id="controls">
+  <button id="reset" class="main-btn">New Game</button>
+  <button id="scan-btn" class="main-btn" disabled>Color Scan</button>
+  <button id="column-btn" class="main-btn" disabled>Column Sweep</button>
+  <button id="shuffle-btn" class="main-btn" disabled>Shuffle Board</button>
+</div>
+
+<div id="shop">
+  <h3 id="shop-toggle" style="cursor:pointer; user-select:none;">
+    Theme Shop & Upgrades ▼
+  </h3>
+  <div id="shop-content" style="display:none;">
+    <div id="shop-list"></div>
+  </div>
+</div>
+
+<div id="settings">
+  <h3>Settings</h3>
+  <label>
+    <input type="checkbox" id="mobile-toggle">
+    Mobile mode (bigger tiles & UI)
+  </label>
+
+  <button id="dev-btn" class="main-btn" style="margin-top:8px;">Enter Dev Mode</button>
+  <div id="dev-input" style="display:none; margin-top:6px;">
+    <input id="dev-pass" type="password" placeholder="Enter password" style="width:100%; padding:4px;">
+    <button id="dev-submit" class="main-btn" style="margin-top:6px; width:100%;">Unlock</button>
+  </div>
+</div>
+
+<script>
+const ROWS = 16;
+const COLS = 16;
+const COLORS = ["brown", "red", "green", "blue"];
+const COIN_CHANCE = 0.06;
+const BOMB_CHANCE = 0.03;
+
+const THEMES = [
+  { id: "basic",   name: "Basic",         price: 0,  type: "theme" },
+  { id: "modern",  name: "Modern",        price: 16, type: "theme" },
+  { id: "pixel",   name: "Pixel",         price: 24, type: "theme" },
+  { id: "aero",    name: "Frutiger Aero", price: 32, type: "theme" },
+  { id: "skeu98",  name: "Skeu 98",       price: 64, type: "theme" },
+  { id: "pastel",  name: "Pastel Pop",    price: 20, type: "theme" },
+  { id: "crt",     name: "Retro CRT",     price: 28, type: "theme" },
+  { id: "vapor",   name: "Vaporwave",     price: 36, type: "theme" },
+  { id: "ios",     name: "iOS Gloss",     price: 40, type: "theme" },
+
+  { id: "singles5", name: "Remove 5 Singles", price: 8,  type: "upgrade", upgrade: "singles" },
+  { id: "scan",     name: "Color Scan",       price: 12, type: "upgrade", upgrade: "scan" },
+  { id: "column",   name: "Column Sweep",     price: 10, type: "upgrade", upgrade: "column" },
+  { id: "shuffle",  name: "Shuffle Board",    price: 15, type: "upgrade", upgrade: "shuffle" }
+];
+
+let grid = [];
+let score = 0;
+let coins = 0;
+let highScore = 0;
+let ownedThemes = new Set(["basic"]);
+let currentTheme = "basic";
+let mobileMode = false;
+let animating = false;
+let singlesCharges = 0;
+let devMode = false;
+
+let scanCharges = 0;
+let columnCharges = 0;
+let shuffleCharges = 0;
+let scanActiveUntil = 0;
+
+const gameEl = document.getElementById("game");
+const scoreEl = document.getElementById("score");
+const coinsEl = document.getElementById("coins");
+const highScoreEl = document.getElementById("highscore");
+const statusEl = document.getElementById("status");
+const resetBtn = document.getElementById("reset");
+const shopListEl = document.getElementById("shop-list");
+const mobileToggle = document.getElementById("mobile-toggle");
+const singlesEl = document.getElementById("singles");
+const powersEl = document.getElementById("powers");
+const devBadge = document.getElementById("dev-badge");
+const devBtn = document.getElementById("dev-btn");
+const devInput = document.getElementById("dev-input");
+const devPass = document.getElementById("dev-pass");
+const devSubmit = document.getElementById("dev-submit");
+const shopToggle = document.getElementById("shop-toggle");
+const shopContent = document.getElementById("shop-content");
+
+const scanBtn = document.getElementById("scan-btn");
+const columnBtn = document.getElementById("column-btn");
+const shuffleBtn = document.getElementById("shuffle-btn");
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("colorClusterState") || "{}");
+    if (typeof saved.coins === "number") coins = saved.coins;
+    if (typeof saved.highScore === "number") highScore = saved.highScore;
+    if (Array.isArray(saved.ownedThemes)) {
+      ownedThemes = new Set(saved.ownedThemes.concat(["basic"]));
+    }
+    if (typeof saved.currentTheme === "string") currentTheme = saved.currentTheme;
+    if (typeof saved.mobileMode === "boolean") mobileMode = saved.mobileMode;
+  } catch {}
+}
+
+function saveState() {
+  if (devMode) return;
+  const data = {
+    coins,
+    highScore,
+    ownedThemes: Array.from(ownedThemes),
+    currentTheme,
+    mobileMode
+  };
+  localStorage.setItem("colorClusterState", JSON.stringify(data));
+}
+
+function initGrid() {
+  grid = [];
+  for (let r = 0; r < ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < COLS; c++) {
+      const roll = Math.random();
+      if (roll < COIN_CHANCE) {
+        row.push({ type: "coin" });
+      } else if (roll < COIN_CHANCE + BOMB_CHANCE) {
+        row.push({ type: "bomb" });
+      } else {
+        const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        row.push({ type: "color", color });
+      }
+    }
+    grid.push(row);
+  }
+  score = 0;
+  singlesCharges = devMode ? 9999 : 0;
+  scanActiveUntil = 0;
+  updateScore();
+  updateSingles();
+  updatePowers();
+  renderGrid();
+  statusEl.textContent = "";
+  renderShop();
+}
+
+function renderGrid() {
+  gameEl.innerHTML = "";
+  const now = Date.now();
+  const scanning = now < scanActiveUntil;
+
+  let clusterMap = null;
+  if (scanning) {
+    clusterMap = computeClusterSizes();
+  }
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cellData = grid[r][c];
+      const btn = document.createElement("button");
+      btn.classList.add("cell");
+
+      if (!cellData) {
+        btn.classList.add("empty");
+      } else if (cellData.type === "coin") {
+        btn.classList.add("coin");
+      } else if (cellData.type === "bomb") {
+        btn.classList.add("bomb");
+      } else if (cellData.type === "color") {
+        btn.classList.add(cellData.color);
+        btn.onclick = () => handleClick(r, c);
+        if (scanning && clusterMap[r][c] >= 3) {
+          btn.classList.add("highlight");
+        }
+      }
+
+      gameEl.appendChild(btn);
+    }
+  }
+
+  if (scanning) {
+    setTimeout(() => {
+      if (Date.now() >= scanActiveUntil) {
+        renderGrid();
+      }
+    }, scanActiveUntil - now + 10);
+  }
+}
+
+function inBounds(r, c) {
+  return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+}
+
+function getCluster(r, c) {
+  const cell = grid[r][c];
+  if (!cell || cell.type !== "color") return [];
+
+  const color = cell.color;
+  const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+  const stack = [[r, c]];
+  const cluster = [];
+
+  while (stack.length) {
+    const [cr, cc] = stack.pop();
+    if (!inBounds(cr, cc)) continue;
+    if (visited[cr][cc]) continue;
+    const cur = grid[cr][cc];
+    if (!cur || cur.type !== "color" || cur.color !== color) continue;
+
+    visited[cr][cc] = true;
+    cluster.push([cr, cc]);
+
+    [[cr-1,cc],[cr+1,cc],[cr,cc-1],[cr,cc+1]].forEach(([nr,nc])=>{
+      if (inBounds(nr,nc) && !visited[nr][nc]) {
+        const neigh = grid[nr][nc];
+        if (neigh && neigh.type === "color" && neigh.color === color) {
+          stack.push([nr,nc]);
+        }
+      }
+    });
+  }
+  return cluster;
+}
+
+function computeClusterSizes() {
+  const sizes = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (visited[r][c]) continue;
+      const cell = grid[r][c];
+      if (!cell || cell.type !== "color") continue;
+      const cluster = getCluster(r, c);
+      const size = cluster.length;
+      for (const [cr, cc] of cluster) {
+        visited[cr][cc] = true;
+        sizes[cr][cc] = size;
+      }
+    }
+  }
+  return sizes;
+}
+
+function handleClick(r, c) {
+  if (animating) return;
+  const cell = grid[r][c];
+  if (!cell || cell.type !== "color") return;
+
+  const cluster = getCluster(r, c);
+
+  if (cluster.length <= 1 && singlesCharges <= 0) {
+    statusEl.textContent = "Pick a group of matching colors.";
+    return;
+  }
+
+  let usedSingle = false;
+  if (cluster.length === 1 && singlesCharges > 0) {
+    singlesCharges--;
+    usedSingle = true;
+    updateSingles();
+  }
+
+  const coinsTouched = new Set();
+  const bombsTouched = new Set();
+
+  for (const [cr, cc] of cluster) {
+    [[cr-1,cc],[cr+1,cc],[cr,cc-1],[cr,cc+1]].forEach(([nr,nc])=>{
+      if (inBounds(nr,nc)) {
+        const neigh = grid[nr][nc];
+        if (!neigh) return;
+        if (neigh.type === "coin") {
+          coinsTouched.add(nr + "," + nc);
+        } else if (neigh.type === "bomb") {
+          bombsTouched.add(nr + "," + nc);
+        }
+      }
+    });
+  }
+
+  animating = true;
+  const children = Array.from(gameEl.children);
+  for (const [cr, cc] of cluster) {
+    const idx = cr * COLS + cc;
+    const el = children[idx];
+    if (el) el.classList.add("pop");
+  }
+
+  setTimeout(() => {
+    for (const [cr, cc] of cluster) {
+      grid[cr][cc] = null;
+    }
+
+    let coinsGained = 0;
+    coinsTouched.forEach(key => {
+      const [sr, sc] = key.split(",").map(Number);
+      if (grid[sr][sc] && grid[sr][sc].type === "coin") {
+        grid[sr][sc] = null;
+        coinsGained++;
+      }
+    });
+
+    bombsTouched.forEach(key => {
+      const [br, bc] = key.split(",").map(Number);
+      if (!inBounds(br, bc)) return;
+      if (!grid[br][bc] || grid[br][bc].type !== "bomb") return;
+      for (let rr = br - 1; rr <= br + 1; rr++) {
+        for (let cc = bc - 1; cc <= bc + 1; cc++) {
+          if (!inBounds(rr, cc)) continue;
+          const target = grid[rr][cc];
+          if (!target) continue;
+          if (target.type === "color" || target.type === "bomb") {
+            grid[rr][cc] = null;
+          }
+        }
+      }
+    });
+
+    score += cluster.length;
+    coins += coinsGained;
+
+    if (coinsGained > 0) {
+      statusEl.textContent = `Removed ${cluster.length} tile${cluster.length>1?"s":""} and collected ${coinsGained} coin(s)!`;
+    } else if (!usedSingle) {
+      statusEl.textContent = `Removed ${cluster.length} tiles.`;
+    }
+
+    applyGravity();
+    updateScore();
+    updateCoins();
+    updatePowers();
+    saveState();
+    renderGrid();
+    renderShop();
+
+    if (!hasMoves()) {
+      if (score > highScore) {
+        highScore = score;
+        statusEl.textContent = "New high score! No moves left — you lose.";
+      } else {
+        statusEl.textContent = "No moves left — you lose.";
+      }
+      updateHighScore();
+      saveState();
+    }
+
+    animating = false;
+  }, 160);
+}
+
+function applyGravity() {
+  for (let c = 0; c < COLS; c++) {
+    let writeRow = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      const cell = grid[r][c];
+      if (cell && (cell.type === "coin" || cell.type === "bomb")) {
+        writeRow = r - 1;
+      } else if (cell && cell.type === "color") {
+        if (writeRow !== r) {
+          grid[writeRow][c] = cell;
+          grid[r][c] = null;
+        }
+        writeRow--;
+      }
+    }
+    for (let r = writeRow; r >= 0; r--) {
+      if (!grid[r][c] || grid[r][c].type === "color") {
+        grid[r][c] = null;
+      }
+    }
+  }
+}
+
+function hasMoves() {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (!cell || cell.type !== "color") continue;
+      const color = cell.color;
+      if (inBounds(r+1,c)) {
+        const d = grid[r+1][c];
+        if (d && d.type === "color" && d.color === color) return true;
+      }
+      if (inBounds(r,c+1)) {
+        const d = grid[r][c+1];
+        if (d && d.type === "color" && d.color === color) return true;
+      }
+    }
+  }
+  return singlesCharges > 0 || scanCharges > 0 || columnCharges > 0 || shuffleCharges > 0;
+}
+
+function updateScore() {
+  scoreEl.textContent = "Score: " + score;
+}
+
+function updateCoins() {
+  coinsEl.textContent = "Coins: " + coins + "¢";
+}
+
+function updateHighScore() {
+  highScoreEl.textContent = "High Score: " + highScore;
+}
+
+function updateSingles() {
+  singlesEl.textContent = "Singles left: " + singlesCharges;
+}
+
+function updatePowers() {
+  powersEl.textContent = `Scan: ${scanCharges} | Column: ${columnCharges} | Shuffle: ${shuffleCharges}`;
+  scanBtn.disabled = scanCharges <= 0;
+  columnBtn.disabled = columnCharges <= 0;
+  shuffleBtn.disabled = shuffleCharges <= 0;
+}
+
+function applyTheme(id) {
+  currentTheme = id;
+  document.documentElement.className =
+    (mobileMode ? "mobile " : "") + "theme-" + id;
+  saveState();
+  renderShop();
+}
+
+function renderShop() {
+  shopListEl.innerHTML = "";
+  THEMES.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "shop-item";
+
+    const left = document.createElement("span");
+    const previewBg =
+      item.id === "modern" ? "#333" :
+      item.id === "pixel" ? "#000" :
+      item.id === "aero" ? "linear-gradient(#7ad7ff,#e0ffe7)" :
+      item.id === "skeu98" ? "#c0c0c0" :
+      item.id === "pastel" ? "#ffb3c6" :
+      item.id === "crt" ? "#002200" :
+      item.id === "vapor" ? "linear-gradient(135deg,#ff9af5,#6dd5fa)" :
+      item.id === "ios" ? "#ffffff" :
+      "#444";
+
+    left.innerHTML = `
+      <div style="display:flex;align-items:center;gap:6px;">
+        <div style="
+          width:20px;height:20px;border-radius:4px;
+          background:${previewBg};
+          border:1px solid #0003;
+        "></div>
+        ${item.name} (${item.price}¢)
+      </div>
+    `;
+
+    const right = document.createElement("span");
+    const btn = document.createElement("button");
+
+    if (item.type === "theme") {
+      if (item.id === "basic") {
+        btn.textContent = currentTheme === "basic" ? "Using" : "Use";
+        btn.disabled = currentTheme === "basic";
+        btn.onclick = () => applyTheme("basic");
+      } else if (!ownedThemes.has(item.id) && !devMode) {
+        btn.textContent = "Buy";
+        btn.disabled = coins < item.price;
+        btn.onclick = () => {
+          if (coins >= item.price) {
+            coins -= item.price;
+            ownedThemes.add(item.id);
+            updateCoins();
+            saveState();
+            applyTheme(item.id);
+            renderShop();
+          }
+        };
+      } else {
+        btn.textContent = currentTheme === item.id ? "Using" : "Use";
+        btn.disabled = currentTheme === item.id;
+        btn.onclick = () => applyTheme(item.id);
+      }
+    } else if (item.type === "upgrade") {
+      if (item.upgrade === "singles") {
+        btn.textContent = "Buy (+5 singles)";
+      } else if (item.upgrade === "scan") {
+        btn.textContent = "Buy (+1 scan)";
+      } else if (item.upgrade === "column") {
+        btn.textContent = "Buy (+1 column)";
+      } else if (item.upgrade === "shuffle") {
+        btn.textContent = "Buy (+1 shuffle)";
+      }
+
+      btn.disabled = coins < item.price && !devMode;
+      btn.onclick = () => {
+        if (coins >= item.price || devMode) {
+          if (!devMode) coins -= item.price;
+          if (item.upgrade === "singles") {
+            singlesCharges += 5;
+            updateSingles();
+          } else if (item.upgrade === "scan") {
+            scanCharges += 1;
+          } else if (item.upgrade === "column") {
+            columnCharges += 1;
+          } else if (item.upgrade === "shuffle") {
+            shuffleCharges += 1;
+          }
+          updateCoins();
+          updatePowers();
+          saveState();
+          renderShop();
+          statusEl.textContent = `Bought ${item.name}.`;
+        }
+      };
+    }
+
+    right.appendChild(btn);
+    row.appendChild(left);
+    row.appendChild(right);
+    shopListEl.appendChild(row);
+  });
+}
+
+function applyMobileMode() {
+  if (mobileMode) {
+    document.documentElement.classList.add("mobile");
+  } else {
+    document.documentElement.classList.remove("mobile");
+  }
+  document.documentElement.classList.add("theme-" + currentTheme);
+}
+
+function enableDevMode() {
+  devMode = true;
+  devBadge.style.display = "inline-block";
+  ownedThemes = new Set(THEMES.filter(t => t.type === "theme").map(t => t.id));
+  coins = 9999;
+  singlesCharges = 9999;
+  scanCharges = 9999;
+  columnCharges = 9999;
+  shuffleCharges = 9999;
+  updateCoins();
+  updateSingles();
+  updatePowers();
+  renderShop();
+  statusEl.textContent = "Dev mode enabled. Everything unlocked.";
+}
+
+devBtn.onclick = () => {
+  devInput.style.display = devInput.style.display === "none" ? "block" : "none";
+};
+
+devSubmit.onclick = () => {
+  const pwd = devPass.value;
+  if (pwd === "ColorClusDEVmode$@!") {
+    enableDevMode();
+    devInput.style.display = "none";
+    devPass.value = "";
+  } else {
+    statusEl.textContent = "Incorrect dev password.";
+  }
+};
+
+shopToggle.onclick = () => {
+  const open = shopContent.style.display !== "none";
+  shopContent.style.display = open ? "none" : "block";
+  shopToggle.textContent = open
+    ? "Theme Shop & Upgrades ▼"
+    : "Theme Shop & Upgrades ▲";
+};
+
+scanBtn.onclick = () => {
+  if (scanCharges <= 0) return;
+  scanCharges--;
+  scanActiveUntil = Date.now() + 10000;
+  updatePowers();
+  renderGrid();
+  statusEl.textContent = "Color Scan active for 10 seconds.";
+};
+
+columnBtn.onclick = () => {
+  if (columnCharges <= 0) return;
+  columnCharges--;
+  updatePowers();
+  const col = Math.floor(Math.random() * COLS);
+  for (let r = 0; r < ROWS; r++) {
+    if (grid[r][col] && grid[r][col].type === "color") {
+      grid[r][col] = null;
+    }
+  }
+  applyGravity();
+  renderGrid();
+  statusEl.textContent = `Column Sweep used on column ${col + 1}.`;
+};
+
+shuffleBtn.onclick = () => {
+  if (shuffleCharges <= 0) return;
+  shuffleCharges--;
+  updatePowers();
+
+  const colors = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (cell && cell.type === "color") {
+        colors.push(cell.color);
+        grid[r][c] = null;
+      }
+    }
+  }
+  for (let i = colors.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [colors[i], colors[j]] = [colors[j], colors[i]];
+  }
+  let idx = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!grid[r][c]) {
+        if (idx < colors.length) {
+          grid[r][c] = { type: "color", color: colors[idx++] };
+        }
+      }
+    }
+  }
+  renderGrid();
+  statusEl.textContent = "Board shuffled.";
+};
+
+loadState();
+updateCoins();
+updateHighScore();
+applyMobileMode();
+applyTheme(currentTheme);
+mobileToggle.checked = mobileMode;
+
+resetBtn.onclick = () => {
+  initGrid();
+};
+
+mobileToggle.onchange = () => {
+  mobileMode = mobileToggle.checked;
+  applyMobileMode();
+  saveState();
+};
+
+renderShop();
+initGrid();
+</script>
+</body>
+</html>
